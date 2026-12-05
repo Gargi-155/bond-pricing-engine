@@ -2,8 +2,8 @@
 
 **Candidate Name:** Gargi
 **Institution & Roll Identifier:** Vellore Institute Of Technology, Bhopal | 23BCE11333
-**GitHub Repository Link:** [GitHub Repository URL]
-**Target Commit Hash:** [Frozen Commit SHA]
+**GitHub Repository Link:** https://github.com/Gargi-155/bond-pricing-engine
+**Target Commit Hash:** a1aed11d6156239505d4028dc49b61941b037b42
 
 ## 1. Problem Definition
 
