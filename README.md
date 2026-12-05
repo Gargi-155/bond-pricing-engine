@@ -1,198 +1,127 @@
-
 # High-Precision Bond Pricing Engine
 
-A Java 21 and Spring Boot application for high-precision bond pricing, yield calculation, risk analysis, and demand elasticity estimation.
+A Java 21 and Spring Boot service built for fixed-income pricing, yield-to-maturity solving, risk metrics, and demand elasticity estimation. Instead of standard floating-point math, it relies on `BigDecimal` throughout to prevent precision drift in financial calculations.
 
-## 1. Technology Stack
+## Tech Stack
 
-- Java 21
-- Spring Boot 4.2.0
-- Maven 3.10.2 (Maven Wrapper)
-- JUnit 5 / Spring Boot Test
-- Java BigDecimal for high-precision decimal arithmetic
-- Java Microbenchmark Harness (JMH) 1.37
+* **Java 21** (`BigDecimal` for core arithmetic)
+* **Spring Boot 4.2.0**
+* **Maven 3.10.2** (via Maven Wrapper)
+* **JUnit 5 & Spring Boot Test**
+* **JMH 1.37** (Java Microbenchmark Harness)
 
-## 2. Features
+## What It Does
 
-- Bond price calculation
-- Yield-to-maturity calculation
-- Bond risk metric calculation
-- Demand elasticity estimation
-- Multiple coupon frequencies
-- Multiple day-count conventions
-- Coupon schedule and cash-flow generation
-- High-precision power calculations
-- Input validation and structured API error responses
+* **Pricing & Yield:** Calculates clean and dirty bond prices as well as yield-to-maturity (YTM).
+* **Risk & Demand:** Computes standard bond risk metrics and estimates demand elasticity.
+* **Schedules & Conventions:** Generates coupon schedules and cash flows across multiple coupon frequencies and day-count conventions.
+* **Math & Validation:** Includes custom high-precision power functions, Jakarta Bean Validation for incoming requests, and structured error responses.
 
-## 3. Architecture
+## Project Structure
 
-The application follows a modular package structure.
+The codebase is split into modular packages by domain responsibility:
 
 | Package | Responsibility |
-|---|---|
-| `api` | REST controllers and exception handling |
-| `api.dto` | API request and response objects |
-| `calculator` | Day-count and decimal mathematics |
+| --- | --- |
+| `api` | REST controllers and global exception handling |
+| `api.dto` | Request and response payloads |
+| `calculator` | Day-count logic and `BigDecimal` math utilities |
 | `cashflow` | Cash-flow generation |
 | `config` | Application configuration |
-| `demand` | Demand elasticity calculations |
-| `domain` | Bond and convention models |
-| `pricing` | Bond pricing, yield and risk calculations |
+| `demand` | Demand elasticity models |
+| `domain` | Core bond entities and convention definitions |
+| `pricing` | Pricing, yield, and risk calculation engines |
 | `schedule` | Coupon schedule generation |
-| `service` | Application service layer |
+| `service` | Application service orchestration |
 
-## 4. Requirements
+## Getting Started
 
-- JDK 21
-- Windows PowerShell, or a compatible terminal
-- Internet access on the first Maven dependency resolution
+### Prerequisites
 
-The project includes Maven Wrapper scripts.
+* **JDK 21** installed and configured on your `PATH`.
+* **Windows PowerShell** or a Unix-compatible shell.
+* Internet access on your first run so Maven can pull dependencies.
 
-## 5. Build and Run
+### Running Tests
 
-### Run tests
+Use the included Maven Wrapper scripts—no local Maven installation is needed:
 
-Windows:
-
-```powershell
+```bash
+# Windows (PowerShell)
 .\mvnw.cmd clean test
-```
 
-Linux/macOS:
-
-```bash
+# Linux / macOS
 ./mvnw clean test
+
 ```
 
-### Start the application
+### Starting the Server
 
-Windows:
-
-```powershell
-.\mvnw.cmd spring-boot:run
-```
-
-Linux/macOS:
+The server runs on Spring Boot's default port (`8080`) unless overridden in your configuration:
 
 ```bash
+# Windows (PowerShell)
+.\mvnw.cmd spring-boot:run
+
+# Linux / macOS
 ./mvnw spring-boot:run
+
 ```
 
-The application uses Spring Boot's default HTTP port unless configured otherwise.
+## REST API
 
-## 6. REST API
+All endpoints accept and return JSON under the `/api/v1/bonds` base path. Invalid payloads are caught by Jakarta Bean Validation and return structured error responses.
 
-Base path:
+| Method | Endpoint | Description |
+| --- | --- | --- |
+| `POST` | `/api/v1/bonds/price` | Calculate bond price |
+| `POST` | `/api/v1/bonds/yield` | Calculate yield-to-maturity |
+| `POST` | `/api/v1/bonds/risk` | Calculate bond risk metrics |
+| `POST` | `/api/v1/bonds/demand-elasticity` | Estimate demand elasticity |
 
-`/api/v1/bonds`
+## Numerical Design & Testing
 
-| Method | Endpoint | Purpose |
-|---|---|---|
-| POST | `/api/v1/bonds/price` | Calculate bond price |
-| POST | `/api/v1/bonds/yield` | Calculate yield |
-| POST | `/api/v1/bonds/risk` | Calculate bond risk metrics |
-| POST | `/api/v1/bonds/demand-elasticity` | Estimate demand elasticity |
+Core pricing avoids binary floating-point types (`double`/`float`) in favor of `BigDecimal`, supported by custom power calculations with configurable precision and rounding modes. The test suite verifies financial invariants—such as ensuring $\text{Clean Price} = \text{Dirty Price} - \text{Accrued Interest}$ holds across edge cases—alongside day-count rules, schedule generation, and API validation.
 
-Requests are JSON and validated using Jakarta Bean Validation.
+**Latest verified test run:**
 
-## 7. Testing
+* **Tests:** 144 | **Failures:** 0 | **Errors:** 0 | **Skipped:** 0 (`BUILD SUCCESS`)
 
-The test suite covers:
+## Benchmarking
 
-- Day-count convention calculations
-- Decimal mathematics
-- Coupon schedules and edge cases
-- Cash-flow generation and invariants
-- Bond pricing reference cases
-- Yield-to-maturity calculations
-- Risk calculations
-- API controllers and validation
-- Demand elasticity calculations
+JMH benchmarks live separately under `src/jmh/java` and are excluded from regular builds unless you explicitly activate the `benchmark` profile.
 
-Latest verified test run:
-
-| Metric | Result |
-|---|---:|
-| Tests | 144 |
-| Failures | 0 |
-| Errors | 0 |
-| Skipped | 0 |
-| Build | SUCCESS |
-
-## 8. Benchmarking
-
-JMH benchmarks are maintained separately under:
-
-`src/jmh/java`
-
-The benchmark profile is activated explicitly.
-
-Build the benchmark executable:
+**1. Build the benchmark JAR:**
 
 ```powershell
 .\mvnw.cmd -Pbenchmark -DskipTests clean package
+
 ```
 
-List available benchmarks:
+**2. Run benchmarks:**
 
 ```powershell
+# List all available benchmarks
 java -jar target\bond-pricing-engine-0.0.1-SNAPSHOT-benchmarks.jar -l
-```
 
-Run the complete benchmark suite:
-
-```powershell
+# Run the full suite
 java -jar target\bond-pricing-engine-0.0.1-SNAPSHOT-benchmarks.jar
-```
 
-Run the 10-year semiannual bond benchmark:
-
-```powershell
+# Run only the 10-year semiannual bond benchmark
 java -jar target\bond-pricing-engine-0.0.1-SNAPSHOT-benchmarks.jar ".*BondPricingBenchmark.priceTenYearSemiannualBond"
+
 ```
 
-### Benchmark environment
+### Baseline Notes
 
-- JDK 21.0.13.1
-- JMH 1.37
-- Windows 11, AMD64
-- Average-time benchmark mode
-- 3 warmup iterations
-- 5 measurement iterations
-- 2 forks
+* **Environment:** JDK 21.0.13.1, JMH 1.37, Windows 11 (AMD64)
+* **Configuration:** Average-time mode, 3 warmup iterations, 5 measurement iterations, 2 forks
+* **Initial Baseline (`priceTenYearSemiannualBond`):** `693.299 ± 76.524 µs/op` (99.9% confidence interval)
 
-### Initial baseline
+*Note: Subsequent benchmark runs showed notable variance, so no statistically significant speedup is claimed from later day-count denominator caching changes. Treat these numbers as environment-specific baselines rather than production latency guarantees.*
 
-The initial 10-year semiannual bond benchmark recorded:
+## Known Limitations & Reproducibility
 
-- Average: 693.299 µs/op
-- Reported 99.9% error: ±76.524 µs/op
-
-Subsequent runs showed considerable variability. No statistically established performance improvement is claimed from the later day-count denominator caching change.
-
-Benchmark figures are environment-dependent and should not be interpreted as production latency guarantees.
-
-## 9. Numerical Design
-
-The pricing engine uses `BigDecimal` to avoid relying on binary floating-point arithmetic for core financial calculations.
-
-The decimal mathematics implementation supports power calculations with configurable precision and rounding.
-
-Pricing invariants are tested, including:
-
-`Clean Price = Dirty Price - Accrued Interest`
-
-## 10. Limitations
-
-The implementation should not be interpreted as a complete market-pricing platform.
-
-Market-specific calendars, business-day adjustments, configurable holiday schedules, and advanced irregular coupon conventions require additional implementation and validation.
-
-Benchmark workloads are synthetic and do not represent every real-world bond portfolio.
-
-## 11. Reproducibility
-
-Use the supplied Maven Wrapper and JDK 21 to build and test the project.
-
-The benchmark profile is separate from the normal application build and is enabled only when requested.
+* **Scope:** This is a core calculation engine, not a complete market-pricing platform. Market-specific holiday calendars, business-day roll adjustments, and irregular coupon structures are not yet implemented.
+* **Workloads:** Current benchmarks use synthetic instruments and don't reflect full production portfolios.
+* **Reproducibility:** Stick to the bundled Maven Wrapper and JDK 21 to reproduce builds, tests, and benchmark artifacts cleanly.
